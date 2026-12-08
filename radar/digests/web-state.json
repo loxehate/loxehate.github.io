@@ -1,6 +1,6 @@
 {
   "anthropic": {
-    "lastChecked": "2026-12-07T00:00:39.287Z",
+    "lastChecked": "2026-12-08T00:00:42.650Z",
     "seenUrls": {
       "https://www.anthropic.com/news/responsible-scaling-policy-v3": "2026-11-13T22:37:05.591Z",
       "https://www.anthropic.com/research/deprecation-updates-opus-3": "2026-09-09T21:14:42.000Z",
@@ -569,11 +569,13 @@
       "https://www.anthropic.com/research/2026-midterms": "2026-12-03T19:05:01.815Z",
       "https://www.anthropic.com/research/honeytokens": "2026-12-03T16:05:18.153Z",
       "https://www.anthropic.com/research/measuring-capabilities-pacing-frontier": "2026-12-05T19:46:51.669Z",
-      "https://www.anthropic.com/news/joint-statement-cryptography": "2026-12-05T19:47:04.749Z"
+      "https://www.anthropic.com/news/joint-statement-cryptography": "2026-12-05T19:47:04.749Z",
+      "https://www.anthropic.com/research/social-science-rct": "2026-12-07T20:05:22.778Z",
+      "https://www.anthropic.com/research/working-papers/2026-03": "2026-12-07T18:49:12.585Z"
     }
   },
   "openai": {
-    "lastChecked": "2026-12-07T00:00:40.229Z",
+    "lastChecked": "2026-12-08T00:00:43.032Z",
     "seenUrls": {
       "https://openai.com/index/arvind-kc-chief-people-officer/": "2026-11-03T13:34:40.079Z",
       "https://openai.com/index/put-ai-to-work-for-your-product-team/": "2026-11-10T09:52:35.698Z",
@@ -1451,7 +1453,7 @@
       "https://openai.com/index/two-years-of-openai-academy/": "2026-11-17T23:52:35.096Z",
       "https://openai.com/index/chatgpt-ads-expands-southeast-asia-taiwan/": "2026-10-09T09:08:06.761Z",
       "https://openai.com/index/lenfest-ai-collaborative-expansion/": "2026-11-13T22:12:49.844Z",
-      "https://openai.com/index/introducing-dots/": "2026-12-06T09:41:36.895Z",
+      "https://openai.com/index/introducing-dots/": "2026-12-07T18:25:06.744Z",
       "https://openai.com/index/how-we-will-do-better-for-australia/": "2026-12-02T20:14:24.797Z",
       "https://openai.com/index/devday-2026-recap/": "2026-12-03T18:25:50.115Z",
       "https://openai.com/index/introducing-gpt-6-1-sol/": "seen",
@@ -1530,7 +1532,7 @@
       "https://openai.com/index/expanding-chatgpt-for-academic-researchers/": "2026-12-03T08:21:59.653Z",
       "https://openai.com/index/science-at-the-frontier/": "2026-12-03T08:22:12.765Z",
       "https://openai.com/index/strengthening-online-child-safety/": "2026-12-03T08:22:10.916Z",
-      "https://openai.com/index/advancing-computer-use-for-healthcare-teams/": "2026-12-03T18:26:04.943Z",
+      "https://openai.com/index/advancing-computer-use-for-healthcare-teams/": "2026-12-07T17:53:34.620Z",
       "https://openai.com/index/lvmh-media-division-partnership/": "2026-12-03T08:22:00.877Z",
       "https://openai.com/index/astra-law-6-2/": "2026-12-03T08:22:02.355Z",
       "https://openai.com/index/introducing-chatgpt-for-sales/": "2026-12-03T18:25:44.249Z",
@@ -1546,11 +1548,11 @@
       "https://openai.com/index/perplexity-and-intelligence/": "2026-12-03T08:22:23.759Z",
       "https://openai.com/index/gpt-6-models-demonstrate-intrinsic-protein-design-capabilities/": "2026-12-03T08:22:03.532Z",
       "https://openai.com/index/people-must-remain-in-control-of-the-future/": "2026-12-03T08:22:08.690Z",
-      "https://openai.com/index/openai-aws-reinvent-2026/": "2026-12-06T19:26:21.279Z",
+      "https://openai.com/index/openai-aws-reinvent-2026/": "2026-12-07T20:34:13.364Z",
       "https://openai.com/index/guide-parentalite-ia-chatgpt-internet-sans-crainte/": "2026-12-03T08:21:53.321Z",
       "https://openai.com/index/expanding-our-salesforce-partnership/": "2026-12-04T18:10:09.312Z",
-      "https://openai.com/index/bringing-dots-to-more-people-in-chatgpt/": "2026-12-06T08:47:12.891Z",
-      "https://openai.com/index/how-we-measure-alignment/": "2026-12-06T19:50:28.054Z",
+      "https://openai.com/index/bringing-dots-to-more-people-in-chatgpt/": "2026-12-07T20:26:43.688Z",
+      "https://openai.com/index/how-we-measure-alignment/": "2026-12-07T20:43:49.455Z",
       "https://openai.com/ads/blog/more-ways-to-measure/": "seen"
     }
   }
