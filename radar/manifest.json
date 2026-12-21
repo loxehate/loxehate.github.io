@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-21T00:10:53.191Z",
+  "generated": "2026-12-21T00:32:24.123Z",
   "dates": [
     {
       "date": "2026-12-21",
@@ -7,7 +7,8 @@
         "ai-cli",
         "ai-web",
         "ai-trending",
-        "ai-hn"
+        "ai-hn",
+        "ai-weekly"
       ]
     },
     {
@@ -1386,7 +1387,8 @@
         "ai-cli",
         "ai-web",
         "ai-trending",
-        "ai-hn"
+        "ai-hn",
+        "ai-weekly"
       ]
     },
     {
@@ -1660,7 +1662,7 @@
     {
       "month": "2026-12",
       "dateCount": 21,
-      "reportCount": 87,
+      "reportCount": 88,
       "url": "/radar/archive/2026-12/"
     },
     {
