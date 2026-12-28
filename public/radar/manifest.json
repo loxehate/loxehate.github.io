@@ -1,6 +1,15 @@
 {
-  "generated": "2026-12-27T00:11:54.013Z",
+  "generated": "2026-12-28T00:13:06.475Z",
   "dates": [
+    {
+      "date": "2026-12-28",
+      "reports": [
+        "ai-cli",
+        "ai-web",
+        "ai-trending",
+        "ai-hn"
+      ]
+    },
     {
       "date": "2026-12-27",
       "reports": [
@@ -1436,6 +1445,15 @@
   ],
   "recentDates": [
     {
+      "date": "2026-12-28",
+      "reports": [
+        "ai-cli",
+        "ai-web",
+        "ai-trending",
+        "ai-hn"
+      ]
+    },
+    {
       "date": "2026-12-27",
       "reports": [
         "ai-cli",
@@ -1700,22 +1718,13 @@
         "ai-trending",
         "ai-hn"
       ]
-    },
-    {
-      "date": "2026-11-28",
-      "reports": [
-        "ai-cli",
-        "ai-web",
-        "ai-trending",
-        "ai-hn"
-      ]
     }
   ],
   "archives": [
     {
       "month": "2026-12",
-      "dateCount": 27,
-      "reportCount": 112,
+      "dateCount": 28,
+      "reportCount": 116,
       "url": "/radar/archive/2026-12/"
     },
     {
