@@ -140,6 +140,13 @@ export const booknavConfig: BooknavGroup[] = [
 				icon: "/images/booknav/battlefield6.png",
 				weight: 60,
 			},
+			{
+				title: "小黑盒",
+				url: "https://xiaoheihe.cn/app/user/profile/56184245",
+				desc: "小黑盒 个人主页",
+				icon: "/images/booknav/xiaoheihe.png",
+				weight: 50,
+			},
 		],
 	},
 ];
