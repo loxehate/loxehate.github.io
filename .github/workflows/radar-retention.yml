@@ -1,0 +1,87 @@
+name: Radar Retention
+
+on:
+  # 每月 1 日 00:10 UTC（北京时间 08:10）：按月边界清理超过 3 个自然月的报告
+  schedule:
+    - cron: "10 0 1 * *"
+  workflow_dispatch:
+    inputs:
+      retention_months:
+        description: "Keep last N calendar months (default 3)"
+        required: false
+        default: "3"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: radar-digest-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  retention:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: radar/package.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: radar/pnpm-lock.yaml
+
+      - name: Install Radar dependencies
+        working-directory: radar
+        run: pnpm install --frozen-lockfile --ignore-workspace
+
+      - name: Resolve Radar Pages URL
+        env:
+          RADAR_PAGES_URL: ${{ vars.RADAR_PAGES_URL || secrets.RADAR_PAGES_URL }}
+          PAGES_BASE_URL: ${{ vars.PAGES_URL || secrets.PAGES_URL }}
+        run: |
+          owner="${GITHUB_REPOSITORY%%/*}"
+          repo="${GITHUB_REPOSITORY#*/}"
+          if [[ -n "${RADAR_PAGES_URL}" ]]; then
+            site_url="${RADAR_PAGES_URL%/}"
+          elif [[ -n "${PAGES_BASE_URL}" ]]; then
+            site_url="${PAGES_BASE_URL%/}/radar"
+          elif [[ "${repo}" == "${owner}.github.io" ]]; then
+            site_url="https://${owner}.github.io/radar"
+          else
+            site_url="https://${owner}.github.io/${repo}/radar"
+          fi
+          echo "PAGES_URL=${site_url}" >> "${GITHUB_ENV}"
+          echo "Radar Pages URL: ${site_url}"
+
+      - name: Prune expired Radar reports and rebuild index
+        env:
+          RADAR_RETENTION_MONTHS: ${{ inputs.retention_months || vars.RADAR_RETENTION_MONTHS || '3' }}
+        run: |
+          (cd radar && pnpm manifest)
+          bash tools/sync-radar-static.sh
+
+      - name: Commit Radar retention output
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add radar/digests radar/manifest.json radar/feed.xml src/content/radar public/radar
+          if git diff --cached --quiet; then
+            echo "No Radar retention changes to commit"
+          else
+            git commit -m "chore(radar): prune reports older than retention window"
+            git pull --rebase
+            git push
+          fi

@@ -9,6 +9,7 @@ on:
       - Radar Daily Digest
       - Radar Weekly Digest
       - Radar Monthly Digest
+      - Radar Retention
       - Analytics Daily Stats
     types:
       - completed

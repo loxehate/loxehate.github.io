@@ -1,5 +1,11 @@
 import fs from "fs";
 import path from "path";
+import {
+  isWithinRetention,
+  pruneExpiredDateDirs,
+  retentionCutoff,
+  retentionMonthsFromEnv,
+} from "../scripts/retention.mjs";
 
 const DIGESTS_DIR = "digests";
 const PUBLISHED_REPORTS_DIR = path.resolve("..", "src", "content", "radar", "reports");
@@ -109,9 +115,21 @@ function reportExists(date: string, report: string): boolean {
   );
 }
 
+const dryRun = process.argv.includes("--dry-run");
+const retentionMonths = retentionMonthsFromEnv();
+const cutoff = retentionCutoff();
+const cutoffDate = cutoff.toISOString().slice(0, 10);
+const pruned = [
+  ...pruneExpiredDateDirs(DIGESTS_DIR, cutoff, { dryRun }),
+  ...pruneExpiredDateDirs(PUBLISHED_REPORTS_DIR, cutoff, { dryRun }),
+];
+console.log(
+  `Retention: keep last ${retentionMonths} calendar months (>= ${cutoffDate}); ${pruned.length} expired date dirs ${dryRun ? "would be removed" : "removed"}`,
+);
+
 const entries = collectDates()
   .map((date) => ({ date, reports: REPORT_FILES.filter((report) => reportExists(date, report)) }))
-  .filter((entry) => entry.reports.length > 0);
+  .filter((entry) => entry.reports.length > 0 && isWithinRetention(entry.date, cutoff));
 
 function recentCutoff(now = new Date()): Date {
   const cutoff = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));

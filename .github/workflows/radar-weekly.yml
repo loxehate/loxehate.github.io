@@ -77,9 +77,12 @@ jobs:
         working-directory: radar
         env:
           REPORT_LANGS: ${{ vars.REPORT_LANGS || secrets.REPORT_LANGS }}
+          RADAR_RETENTION_MONTHS: ${{ vars.RADAR_RETENTION_MONTHS || '3' }}
         run: pnpm manifest
 
       - name: Move Radar Markdown into Astro content
+        env:
+          RADAR_RETENTION_MONTHS: ${{ vars.RADAR_RETENTION_MONTHS || '3' }}
         run: bash tools/sync-radar-static.sh
 
       - name: Commit Radar output

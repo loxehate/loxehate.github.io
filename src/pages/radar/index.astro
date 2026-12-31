@@ -16,7 +16,7 @@ const groups = recentRadarGroups(groupRadarEntries(entries));
 				<h1 class="text-3xl font-bold text-90">Big Model Radar</h1>
 				<p class="mt-3 text-70">覆盖 AI CLI、Agents、官方资讯、开源趋势和 Hacker News 社区动态。</p>
 			</div>
-			<a class="btn-regular rounded-lg px-4 py-2 font-medium" href="/radar/archive/">全部归档</a>
+			<a class="btn-regular rounded-lg px-4 py-2 font-medium" href="/radar/archive/">报告归档</a>
 		</div>
 		<p class="mb-6 text-sm text-60">首页展示最近 {RADAR_RECENT_DAYS} 个自然日的报告。</p>
 		{groups.length > 0 ? <RadarReportList groups={groups} /> : <p>近期暂无报告。</p>}

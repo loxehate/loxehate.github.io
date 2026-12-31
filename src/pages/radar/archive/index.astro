@@ -14,11 +14,11 @@ const months = [...new Set(groups.map((group) => group.date.slice(0, 7)))].map((
 });
 ---
 
-<MainGridLayout title="Radar 报告归档" description="全部 Radar 历史报告按月份归档">
+<MainGridLayout title="Radar 报告归档" description="近 3 个自然月的 Radar 报告按月份归档">
 	<div class="card-base rounded-(--radius-large) p-6 md:p-8">
 		<div class="mb-6 border-b border-(--line-divider) pb-5">
 			<h1 class="text-3xl font-bold text-90">Radar 报告归档</h1>
-			<p class="mt-2 text-70">全部历史报告按月份归档，当前月份也包含在内。</p>
+			<p class="mt-2 text-70">仅保留最近 3 个自然月的报告，按月份归档，当前月份也包含在内。</p>
 		</div>
 		<ul class="grid gap-3 md:grid-cols-2">
 			{months.map((item) => (

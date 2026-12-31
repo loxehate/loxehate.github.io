@@ -1,6 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  isWithinRetention,
+  pruneExpiredDateDirs,
+  retentionCutoff,
+  retentionMonthsFromEnv,
+} from "./retention.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const radarRoot = path.resolve(__dirname, "..");
@@ -30,6 +36,7 @@ const reportLabels = {
 };
 const maxFeedItems = 30;
 const recentDays = 30;
+const dryRun = process.argv.includes("--dry-run");
 const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -256,7 +263,7 @@ function writeIndex(entries, latestDate) {
     "",
     "AI 生态自动追踪报告，覆盖 AI CLI、Agents、官方资讯、开源趋势和 Hacker News 社区动态。",
     "",
-    `首页展示最近 ${recentDays} 个自然日的报告。更早内容请前往 [报告归档](/radar/archive/)。`,
+    `首页展示最近 ${recentDays} 个自然日的报告。归档仅保留最近 ${retentionMonthsFromEnv()} 个自然月，请前往 [报告归档](/radar/archive/)。`,
     "",
   ];
 
@@ -297,7 +304,12 @@ function writeArchivePages(entries, latestDate) {
   fs.mkdirSync(archiveRoot, { recursive: true });
 
   const groups = groupEntriesByMonth(entries);
-  const archiveLines = ["# Radar 报告归档", "", "全部历史报告按月份归档，当前月份也包含在内。", ""];
+  const archiveLines = [
+    "# Radar 报告归档",
+    "",
+    `仅保留最近 ${retentionMonthsFromEnv()} 个自然月的报告，按月份归档，当前月份也包含在内。`,
+    "",
+  ];
 
   if (groups.size === 0) archiveLines.push("暂无归档报告。", "");
   for (const [month, monthEntries] of groups) {
@@ -407,7 +419,17 @@ function main() {
     removeEmptyDigestDate(date);
   }
 
-  const entries = listPublishedEntries();
+  const cutoff = retentionCutoff();
+  const cutoffDate = cutoff.toISOString().slice(0, 10);
+  const pruned = [
+    ...pruneExpiredDateDirs(digestsRoot, cutoff, { dryRun, assertInside: (p, c) => assertInside(repoRoot, c) }),
+    ...pruneExpiredDateDirs(reportsRoot, cutoff, { dryRun, assertInside: (p, c) => assertInside(targetRoot, c) }),
+  ];
+  console.log(
+    `Retention: keep last ${retentionMonthsFromEnv()} calendar months (>= ${cutoffDate}); ${pruned.length} expired date dirs ${dryRun ? "would be removed" : "removed"}`,
+  );
+
+  const entries = listPublishedEntries().filter(([date]) => isWithinRetention(date, cutoff));
   const recent = recentEntries(entries);
   writeManifestAndFeed(entries, recent);
   console.log(
