@@ -270,7 +270,7 @@ export const siteConfig: SiteConfig = {
 		{ platform: "bilibili", id: "11797731", name: "禁忌の可乐", category: "DOTA2", description: "禁忌の可乐" },
 		{ platform: "bilibili", id: "7734200", name: "哔哩哔哩LOL赛事直播", category: "英雄联盟", description: "B站英雄联盟官方赛事直播" },
 		{ platform: "bilibili", id: "5513659", name: "狙佬zuener", category: "战地6", description: "狙佬zuener" },
-		{ platform: "youtube", id: "2eN39H2sOx8", name: "Dc5 Memo", category: "其他直播", description: "LIVE🔴 LEVEL 1854+ | 329,000+ Kills | #1 Medic Player On Xbox" },
+		{ platform: "youtube", id: "2eN39H2sOx8", name: "Dc5 Memo", category: "战地6", description: "LIVE🔴 LEVEL 1854+ | 329,000+ Kills | #1 Medic Player On Xbox" },
 	],
 
 	// ── 番组计划bangumi配置 ──────────────────────────────────
