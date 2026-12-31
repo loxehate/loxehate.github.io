@@ -1,14 +1,14 @@
 <script lang="ts">
 import { onMount } from "svelte";
-import type { BilibiliLiveRoom } from "@/types/bilibili-live";
+import type { LiveRoom } from "@/types/live";
 
 interface Props {
-	rooms: BilibiliLiveRoom[];
+	rooms: LiveRoom[];
 }
 
 let { rooms }: Props = $props();
-let liveRooms = $state<BilibiliLiveRoom[]>(rooms.map((room) => ({ ...room })));
-let selectedRoom = $state<BilibiliLiveRoom | null>(null);
+let liveRooms = $state<LiveRoom[]>(rooms.map((room) => ({ ...room })));
+let selectedRoom = $state<LiveRoom | null>(null);
 let playerLoading = $state(false);
 let playerFailed = $state(false);
 let playerSection: HTMLElement | null = $state(null);
@@ -17,7 +17,7 @@ const liveCount = $derived(
 	liveRooms.filter((room) => room.liveStatus === 1).length,
 );
 const roomGroups = $derived.by(() => {
-	const groups = new Map<string, BilibiliLiveRoom[]>();
+	const groups = new Map<string, LiveRoom[]>();
 	for (const room of liveRooms) {
 		const category = room.category?.trim() || "其他直播";
 		const categoryRooms = groups.get(category) || [];
@@ -52,11 +52,13 @@ function handlePlayerMessage(event: MessageEvent) {
 		const operation = JSON.parse(event.data.slice("playerOperation-".length));
 		if (operation.type !== "liveStateChange") return;
 		const status = normalizeLiveStatus(operation.value?.status);
-		if (!selectedRoom) return;
+		if (!selectedRoom || selectedRoom.platform !== "bilibili") return;
 
-		const selectedId = selectedRoom.roomId;
+		const selectedId = selectedRoom.id;
 		liveRooms = liveRooms.map((room) =>
-			room.roomId === selectedId ? { ...room, liveStatus: status } : room,
+			room.platform === "bilibili" && room.id === selectedId
+				? { ...room, liveStatus: status }
+				: room,
 		);
 		selectedRoom = { ...selectedRoom, liveStatus: status };
 	} catch (error) {
@@ -70,24 +72,21 @@ function toHttps(url: string): string {
 		: url.replace(/^http:\/\//, "https://");
 }
 
-function roomUrl(room: BilibiliLiveRoom): string {
-	return `https://live.bilibili.com/${room.canonicalRoomId || room.roomId}`;
+function platformLabel(platform: LiveRoom["platform"]): string {
+	return platform === "youtube" ? "YouTube" : "Bilibili";
 }
 
-function playerUrl(room: BilibiliLiveRoom): string {
-	const params = new URLSearchParams({
-		cid: String(room.canonicalRoomId || room.roomId),
-		quality: "1",
-		danmaku: "1",
-		fullscreen: "1",
-		entrance: "1",
-		reload: "1",
-		recommend: "0",
-	});
-	return `https://www.bilibili.com/blackboard/live/live-activity-player.html?${params}`;
+function roomKeyLabel(room: LiveRoom): string {
+	return room.platform === "youtube"
+		? `视频 ${room.canonicalId}`
+		: `房间 ${room.canonicalId}`;
 }
 
-function playRoom(room: BilibiliLiveRoom) {
+function playRoom(room: LiveRoom) {
+	if (!room.playerUrl) {
+		window.open(room.roomUrl, "_blank", "noopener,noreferrer");
+		return;
+	}
 	selectedRoom = room;
 	playerLoading = true;
 	playerFailed = false;
@@ -126,8 +125,9 @@ function statusLabel(status: number): string {
 		<div>
 			<h2 id="live-empty-title">还没有配置直播间</h2>
 			<p>
-				在 <code>src/config/siteConfig.ts</code> 的 <code>bilibili.liveRooms</code>
-				中加入房间号。房间号是直播间 URL 末尾的数字，不是 UID 或 visit_id。
+				在 <code>src/config/siteConfig.ts</code> 的 <code>liveRooms</code>
+				中加入 <code>platform: "bilibili"</code>（房间号，不是 UID 或 visit_id）或
+				<code>platform: "youtube"</code>（videoId）的直播间配置。
 			</p>
 		</div>
 	</section>
@@ -151,8 +151,8 @@ function statusLabel(status: number): string {
 					<div><p>{selectedRoom.anchorName}</p><h2>{selectedRoom.title}</h2></div>
 				</div>
 				<div class="player-actions">
-					<a href={roomUrl(selectedRoom)} target="_blank" rel="noopener noreferrer">
-						前往 Bilibili
+					<a href={selectedRoom.roomUrl} target="_blank" rel="noopener noreferrer">
+						前往 {platformLabel(selectedRoom.platform)}
 						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M19 13v4a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
 					</a>
 					<button type="button" onclick={closePlayer} aria-label="关闭播放器">
@@ -163,24 +163,24 @@ function statusLabel(status: number): string {
 
 			<div class="player-frame">
 				{#if playerLoading}
-					<div class="player-skeleton" aria-label="播放器正在加载"><div></div><p>正在连接 Bilibili 播放器</p></div>
+					<div class="player-skeleton" aria-label="播放器正在加载"><div></div><p>正在连接 {platformLabel(selectedRoom.platform)} 播放器</p></div>
 				{/if}
 				<iframe
-					src={playerUrl(selectedRoom)}
-					title={`${selectedRoom.title} - Bilibili 直播播放器`}
-					allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+					src={selectedRoom.playerUrl ?? "about:blank"}
+					title={`${selectedRoom.title} - ${platformLabel(selectedRoom.platform)} 直播播放器`}
+					allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture; web-share"
 					allowfullscreen
 					referrerpolicy="strict-origin-when-cross-origin"
 					onload={() => (playerLoading = false)}
 					onerror={() => { playerLoading = false; playerFailed = true; }}
 				></iframe>
 				{#if playerFailed}
-					<div class="player-error"><p>播放器加载失败，请前往 Bilibili 观看。</p><a href={roomUrl(selectedRoom)} target="_blank" rel="noopener noreferrer">打开直播间</a></div>
+					<div class="player-error"><p>播放器加载失败，请前往 {platformLabel(selectedRoom.platform)} 观看。</p><a href={selectedRoom.roomUrl} target="_blank" rel="noopener noreferrer">打开直播间</a></div>
 				{/if}
 			</div>
 			<footer class="player-fallback">
 				<span>若播放器被浏览器或地区策略拦截，可使用官方页面继续观看。</span>
-				<a href={roomUrl(selectedRoom)} target="_blank" rel="noopener noreferrer">打开官方直播间</a>
+				<a href={selectedRoom.roomUrl} target="_blank" rel="noopener noreferrer">打开官方直播间</a>
 			</footer>
 		</section>
 	{/if}
@@ -193,8 +193,8 @@ function statusLabel(status: number): string {
 					<span>{group.rooms.length} 个房间</span>
 				</header>
 				<div class="room-grid">
-					{#each group.rooms as room, index (room.roomId)}
-						<article class:active={selectedRoom?.roomId === room.roomId} class="room-card" style={`--reveal-delay: ${Math.min(index, 8) * 60}ms`}>
+					{#each group.rooms as room, index (`${room.platform}:${room.id}`)}
+						<article class:active={selectedRoom?.platform === room.platform && selectedRoom?.id === room.id} class="room-card" style={`--reveal-delay: ${Math.min(index, 8) * 60}ms`}>
 							<button type="button" class="room-select" onclick={() => playRoom(room)} aria-label={`播放 ${room.title}`}>
 								<div class="cover-wrap">
 									{#if room.coverUrl}
@@ -204,16 +204,20 @@ function statusLabel(status: number): string {
 									{/if}
 									<div class="cover-shade"></div>
 									<div class:live={room.liveStatus === 1} class:loop={room.liveStatus === 2} class="status-badge"><span></span>{statusLabel(room.liveStatus)}</div>
+									<div class="platform-badge">{platformLabel(room.platform)}</div>
 									<div class="play-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="m9 7 8 5-8 5V7Z" /></svg></div>
 								</div>
 								<div class="room-content">
 									<div class="room-meta"><span>{room.areaName}</span>{#if room.online > 0}<span>{formatOnline(room.online)} 人气</span>{/if}</div>
 									<h3>{room.title}</h3>
 									<p>{room.description || room.anchorName}</p>
+									{#if room.statusNote && room.liveStatus === -1}
+										<p class="status-note">{room.statusNote}</p>
+									{/if}
 								</div>
 							</button>
-							<a class="room-link" href={roomUrl(room)} target="_blank" rel="noopener noreferrer" aria-label={`在 Bilibili 打开 ${room.title}`}>
-								<span>房间 {room.canonicalRoomId}</span>
+							<a class="room-link" href={room.roomUrl} target="_blank" rel="noopener noreferrer" aria-label={`在 ${platformLabel(room.platform)} 打开 ${room.title}`}>
+								<span>{platformLabel(room.platform)} · {roomKeyLabel(room)}</span>
 								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
 							</a>
 						</article>
@@ -278,7 +282,9 @@ function statusLabel(status: number): string {
 	.cover-placeholder { display: grid; place-items: center; width: 100%; height: 100%; color: color-mix(in srgb, var(--primary) 55%, var(--meta-divider)); }
 	.cover-placeholder svg { width: 3rem; height: 3rem; }
 	.cover-shade { position: absolute; inset: 0; background: linear-gradient(to top, rgb(20 20 23 / .5), transparent 55%); }
-	.status-badge { position: absolute; top: .75rem; left: .75rem; display: inline-flex; align-items: center; gap: .35rem; padding: .32rem .55rem; border-radius: .5rem; background: rgb(28 28 31 / .78); backdrop-filter: blur(8px); color: #f4f4f5; font-size: .68rem; font-weight: 650; }
+	.status-badge, .platform-badge { position: absolute; top: .75rem; display: inline-flex; align-items: center; gap: .35rem; padding: .32rem .55rem; border-radius: .5rem; background: rgb(28 28 31 / .78); backdrop-filter: blur(8px); color: #f4f4f5; font-size: .68rem; font-weight: 650; }
+	.status-badge { left: .75rem; }
+	.platform-badge { right: .75rem; }
 	.status-badge span { width: .4rem; height: .4rem; border-radius: 50%; background: #a1a1aa; }
 	.status-badge.live span { background: #ed6875; animation: breathe 2s ease-in-out infinite; }
 	.status-badge.loop span { background: #d9a34a; }
@@ -289,6 +295,7 @@ function statusLabel(status: number): string {
 	.room-meta { display: flex; justify-content: space-between; gap: .75rem; color: var(--meta-divider); font-size: .68rem; }
 	.room-content h3 { margin: .45rem 0 .25rem; overflow: hidden; color: var(--deep-text); font-size: .95rem; font-weight: 700; letter-spacing: -.015em; text-overflow: ellipsis; white-space: nowrap; }
 	.room-content p { margin: 0; overflow: hidden; color: var(--meta-divider); font-size: .75rem; text-overflow: ellipsis; white-space: nowrap; }
+	.room-content .status-note { margin-top: .35rem; color: var(--primary); font-size: .66rem; }
 	.room-link { display: flex; align-items: center; justify-content: space-between; padding: .65rem 1rem; border-top: 1px solid var(--line-divider); color: var(--meta-divider); font: 500 .68rem/1 ui-monospace, monospace; text-decoration: none; transition: color .2s, background .2s; }
 	.room-link:hover { background: var(--btn-regular-bg); color: var(--primary); }
 	.room-link svg { width: .95rem; height: .95rem; }

@@ -1,7 +1,4 @@
-import type {
-	BilibiliLiveRoom,
-	BilibiliLiveRoomConfig,
-} from "@/types/bilibili-live";
+import type { LiveRoom } from "@/types/live";
 
 interface BilibiliPayload<T> {
 	code: number;
@@ -28,31 +25,30 @@ interface RoomInfoData {
 }
 
 export async function loadBilibiliLiveRooms(
-	rooms: BilibiliLiveRoomConfig[],
-): Promise<BilibiliLiveRoom[]> {
+	rooms: LiveRoom[],
+): Promise<LiveRoom[]> {
 	return Promise.all(rooms.map(loadBilibiliLiveRoom));
 }
 
-async function loadBilibiliLiveRoom(
-	room: BilibiliLiveRoomConfig,
-): Promise<BilibiliLiveRoom> {
-	let canonicalRoomId = room.roomId;
+async function loadBilibiliLiveRoom(room: LiveRoom): Promise<LiveRoom> {
+	const roomId = Number(room.id);
+	let canonicalRoomId = Number.isFinite(roomId) ? roomId : 0;
 
 	try {
 		const initEndpoint = new URL(
 			"https://api.live.bilibili.com/room/v1/Room/room_init",
 		);
-		initEndpoint.searchParams.set("id", String(room.roomId));
+		initEndpoint.searchParams.set("id", String(canonicalRoomId));
 		const init = await fetchBilibiliJson<RoomInitData>(
 			initEndpoint,
-			room.roomId,
+			canonicalRoomId,
 		);
 		if (init.code === 0 && Number.isSafeInteger(Number(init.data?.room_id))) {
 			canonicalRoomId = Number(init.data?.room_id);
 		}
 	} catch (error) {
 		console.warn(
-			`[Bilibili Live] Failed to resolve room ${room.roomId}; using configured id`,
+			`[Bilibili Live] Failed to resolve room ${canonicalRoomId}; using configured id`,
 			error,
 		);
 	}
@@ -73,8 +69,8 @@ async function loadBilibiliLiveRoom(
 		const info = payload.data;
 		return {
 			...room,
-			canonicalRoomId: Number(info.room_id || canonicalRoomId),
-			title: info.title || room.name || `直播间 ${room.roomId}`,
+			canonicalId: String(info.room_id || canonicalRoomId),
+			title: info.title || room.name || `直播间 ${canonicalRoomId}`,
 			anchorName: room.name || "Bilibili 主播",
 			coverUrl: toHttps(
 				info.keyframe ||
@@ -90,6 +86,18 @@ async function loadBilibiliLiveRoom(
 			liveStatus: normalizeLiveStatus(info.live_status),
 			online: Number(info.online || 0),
 			metadataState: "ready",
+			roomUrl: `https://live.bilibili.com/${canonicalRoomId}`,
+			playerUrl: `https://www.bilibili.com/blackboard/live/live-activity-player.html?${new URLSearchParams(
+				{
+					cid: String(canonicalRoomId),
+					quality: "1",
+					danmaku: "1",
+					fullscreen: "1",
+					entrance: "1",
+					reload: "1",
+					recommend: "0",
+				},
+			)}`,
 		};
 	} catch (error) {
 		console.warn(
@@ -124,19 +132,31 @@ async function fetchBilibiliJson<T>(
 }
 
 function createFallbackRoom(
-	room: BilibiliLiveRoomConfig,
+	room: LiveRoom,
 	canonicalRoomId: number,
-): BilibiliLiveRoom {
+): LiveRoom {
 	return {
 		...room,
-		canonicalRoomId,
-		title: room.name || `直播间 ${room.roomId}`,
+		canonicalId: String(canonicalRoomId),
+		title: room.name || `直播间 ${canonicalRoomId}`,
 		anchorName: room.name || "Bilibili 主播",
 		coverUrl: toHttps(room.cover || ""),
 		areaName: "Bilibili 直播",
 		liveStatus: -1,
 		online: 0,
 		metadataState: "fallback",
+		roomUrl: `https://live.bilibili.com/${canonicalRoomId}`,
+		playerUrl: `https://www.bilibili.com/blackboard/live/live-activity-player.html?${new URLSearchParams(
+			{
+				cid: String(canonicalRoomId),
+				quality: "1",
+				danmaku: "1",
+				fullscreen: "1",
+				entrance: "1",
+				reload: "1",
+				recommend: "0",
+			},
+		)}`,
 	};
 }
 

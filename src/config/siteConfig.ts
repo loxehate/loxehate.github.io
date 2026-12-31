@@ -261,15 +261,17 @@ export const siteConfig: SiteConfig = {
 	bilibili: {
 		// 你的 Bilibili 用户 UID
 		uid: "385995195",
-		// 直播间列表：优先填写真实房间号；短号也会在加载时自动解析为播放器所需的 cid。
-		// 未配置时直播页会显示引导空状态；不要填写 UID 或 visit_id。
-		liveRooms: [
-			{ roomId: 11797731, name: "禁忌の可乐", category: "DOTA2", description: "禁忌の可乐" },
-			{ roomId: 7734200, name: "哔哩哔哩LOL赛事直播", category: "英雄联盟", description: "B站英雄联盟官方赛事直播" },
-			{ roomId: 5513659, name: "狙佬zuener", category: "战地6", description: "狙佬zuener" }
-
-		],
 	},
+
+	// ── 直播列表配置（Bilibili + YouTube）──────────────────────────────────
+	// Bilibili：id 填真实房间号（不是 UID / visit_id），短号会在构建时自动解析为 cid
+	// YouTube：id 填 watch?v= 后的 videoId；配置构建环境变量 YOUTUBE_API_KEY 可自动检测开播状态与人气
+	liveRooms: [
+		{ platform: "bilibili", id: "11797731", name: "禁忌の可乐", category: "DOTA2", description: "禁忌の可乐" },
+		{ platform: "bilibili", id: "7734200", name: "哔哩哔哩LOL赛事直播", category: "英雄联盟", description: "B站英雄联盟官方赛事直播" },
+		{ platform: "bilibili", id: "5513659", name: "狙佬zuener", category: "战地6", description: "狙佬zuener" },
+		{ platform: "youtube", id: "2eN39H2sOx8", name: "Dc5 Memo", category: "其他直播", description: "LIVE🔴 LEVEL 1854+ | 329,000+ Kills | #1 Medic Player On Xbox" },
+	],
 
 	// ── 番组计划bangumi配置 ──────────────────────────────────
 	bangumi: {

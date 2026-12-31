@@ -48,6 +48,7 @@ jobs:
       - name: Build Astro site
         env:
           ASTRO_TELEMETRY_DISABLED: "1"
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: pnpm build
 
       - name: Upload Pages artifact
