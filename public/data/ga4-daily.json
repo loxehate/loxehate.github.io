@@ -1,20 +1,16 @@
 {
-  "generatedAt": "2026-12-30T00:50:19.189Z",
-  "startDate": "2026-10-01",
-  "endDate": "2026-12-29",
+  "generatedAt": "2026-12-31T00:50:21.944Z",
+  "startDate": "2026-10-02",
+  "endDate": "2026-12-30",
   "scope": {
     "pathPrefix": null
   },
   "totals": {
-    "activeUsers": 56,
-    "pageViews": 1223,
-    "sessions": 359
+    "activeUsers": 55,
+    "pageViews": 1230,
+    "sessions": 363
   },
   "daily": [
-    {
-      "date": "2026-10-01",
-      "users": 1
-    },
     {
       "date": "2026-10-02",
       "users": 0
@@ -370,6 +366,10 @@
     {
       "date": "2026-12-29",
       "users": 2
+    },
+    {
+      "date": "2026-12-30",
+      "users": 1
     }
   ]
 }
