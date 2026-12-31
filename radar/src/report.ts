@@ -53,6 +53,120 @@ function releaseSlot(): void {
 // LLM
 // ---------------------------------------------------------------------------
 
+interface LlmUsage {
+  prompt_tokens?: number;
+  completion_tokens?: number;
+  total_tokens?: number;
+  completion_tokens_details?: {
+    reasoning_tokens?: number;
+  };
+}
+
+interface UsageBucket {
+  requests: number;
+  failedRequests: number;
+  withoutUsage: number;
+  promptTokens: number;
+  completionTokens: number;
+  reasoningTokens: number;
+  totalTokens: number;
+}
+
+function createUsageBucket(): UsageBucket {
+  return {
+    requests: 0,
+    failedRequests: 0,
+    withoutUsage: 0,
+    promptTokens: 0,
+    completionTokens: 0,
+    reasoningTokens: 0,
+    totalTokens: 0,
+  };
+}
+
+const llmUsage = {
+  total: createUsageBucket(),
+  byContext: new Map<string, UsageBucket>(),
+};
+
+function bucketFor(contextTag: string): UsageBucket {
+  const key = contextTag || "default";
+  let bucket = llmUsage.byContext.get(key);
+  if (!bucket) {
+    bucket = createUsageBucket();
+    llmUsage.byContext.set(key, bucket);
+  }
+  return bucket;
+}
+
+function formatTokens(value: number | undefined): string {
+  return typeof value === "number" && Number.isFinite(value) ? value.toLocaleString("en-US") : "unavailable";
+}
+
+function recordRequestUsage(
+  contextTag: string,
+  model: string,
+  attempt: number,
+  elapsedMs: number,
+  usage: LlmUsage | undefined,
+  ok: boolean,
+): void {
+  const prefix = contextTag ? `[llm/${contextTag}]` : "[llm]";
+  const prompt = typeof usage?.prompt_tokens === "number" ? usage.prompt_tokens : 0;
+  const completion = typeof usage?.completion_tokens === "number" ? usage.completion_tokens : 0;
+  const reasoning =
+    typeof usage?.completion_tokens_details?.reasoning_tokens === "number"
+      ? usage.completion_tokens_details.reasoning_tokens
+      : 0;
+  const total = typeof usage?.total_tokens === "number" ? usage.total_tokens : prompt + completion;
+
+  for (const bucket of [llmUsage.total, bucketFor(contextTag)]) {
+    bucket.requests++;
+    if (!ok) bucket.failedRequests++;
+    if (!usage) bucket.withoutUsage++;
+    bucket.promptTokens += prompt;
+    bucket.completionTokens += completion;
+    bucket.reasoningTokens += reasoning;
+    bucket.totalTokens += total;
+  }
+
+  console.log(
+    `${prefix} usage model=${model} attempt=${attempt} ${elapsedMs}ms ok=${ok} ` +
+      `prompt=${formatTokens(usage?.prompt_tokens)} completion=${formatTokens(usage?.completion_tokens)} ` +
+      `reasoning=${formatTokens(usage?.completion_tokens_details?.reasoning_tokens)} total=${formatTokens(usage?.total_tokens)}`,
+  );
+}
+
+function recordFailedRequest(contextTag: string): void {
+  for (const bucket of [llmUsage.total, bucketFor(contextTag)]) {
+    bucket.requests++;
+    bucket.failedRequests++;
+  }
+}
+
+export function printLlmUsageSummary(): void {
+  const t = llmUsage.total;
+  console.log("===== LLM Usage Summary =====");
+  if (t.requests === 0) {
+    console.log("  No LLM requests recorded.");
+    return;
+  }
+  console.log(`  requests: ${t.requests} (failed: ${t.failedRequests}, without usage: ${t.withoutUsage})`);
+  console.log(
+    `  prompt: ${formatTokens(t.promptTokens)} | completion: ${formatTokens(t.completionTokens)} | ` +
+      `reasoning: ${formatTokens(t.reasoningTokens)} | total: ${formatTokens(t.totalTokens)}`,
+  );
+  const contexts = [...llmUsage.byContext.entries()].sort((a, b) => b[1].totalTokens - a[1].totalTokens);
+  console.log("  by context:");
+  for (const [context, b] of contexts) {
+    console.log(
+      `    ${context || "default"}: ${b.requests} requests, ` +
+        `prompt=${formatTokens(b.promptTokens)} completion=${formatTokens(b.completionTokens)} ` +
+        `reasoning=${formatTokens(b.reasoningTokens)} total=${formatTokens(b.totalTokens)}`,
+    );
+  }
+}
+
 const MAX_RETRIES = readIntegerEnv("LLM_MAX_RETRIES", 2, 0, 6);
 const RETRY_BASE_MS = readIntegerEnv("LLM_RETRY_BASE_MS", 5_000, 500, 60_000);
 const REQUEST_TIMEOUT_MS = readIntegerEnv("LLM_REQUEST_TIMEOUT_MS", 300_000, 10_000, 600_000);
@@ -204,6 +318,7 @@ export async function callLlm(prompt: string, maxTokens = 4096, contextTag = "")
   for (let attempt = 0; ; attempt++) {
     await acquireSlot();
     let released = false;
+    const requestStart = Date.now();
     try {
       const apiKey = getLlmApiKey();
       if (!apiKey) throw new Error("Missing required environment variable: OPENAI_API_KEY");
@@ -244,12 +359,14 @@ export async function callLlm(prompt: string, maxTokens = 4096, contextTag = "")
           signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         });
       } catch (err) {
+        recordFailedRequest(contextTag);
         throw new Error(
           `LLM network request failed: endpoint=${endpoint}; model=${JSON.stringify(model)}; ${describeError(err)}`,
           { cause: err },
         );
       }
       if (!resp.ok) {
+        recordFailedRequest(contextTag);
         throw new Error(
           `LLM API ${resp.status} ${resp.statusText}: endpoint=${endpoint}; model=${JSON.stringify(model)}; ${await resp.text()}`,
         );
@@ -265,15 +382,9 @@ export async function callLlm(prompt: string, maxTokens = 4096, contextTag = "")
           };
           finish_reason?: string | null;
         }>;
-        usage?: {
-          prompt_tokens?: number;
-          completion_tokens?: number;
-          total_tokens?: number;
-          completion_tokens_details?: {
-            reasoning_tokens?: number;
-          };
-        };
+        usage?: LlmUsage;
       };
+      const usage = data.usage;
       const choice = data.choices?.[0];
       const message = choice?.message;
       const content = message?.content;
@@ -285,21 +396,30 @@ export async function callLlm(prompt: string, maxTokens = 4096, contextTag = "")
           (typeof message?.reasoning === "string" && message.reasoning.length > 0) ||
           (typeof message?.reasoning_content === "string" && message.reasoning_content.length > 0) ||
           reasoningDetailsCount > 0;
-        const usage = data.usage;
         const usageSummary = usage
           ? `prompt_tokens=${usage.prompt_tokens ?? "unknown"}, completion_tokens=${usage.completion_tokens ?? "unknown"}, reasoning_tokens=${usage.completion_tokens_details?.reasoning_tokens ?? "unknown"}, total_tokens=${usage.total_tokens ?? "unknown"}`
           : "unavailable";
+        recordRequestUsage(contextTag, model, attempt + 1, Date.now() - requestStart, usage, false);
         throw new EmptyLlmContentError(
           `LLM returned empty content; finish_reason=${choice?.finish_reason ?? "unknown"}; reasoning_present=${hasReasoning}; reasoning_details_count=${reasoningDetailsCount}; usage=${usageSummary}${contextTag ? `; context=${contextTag}` : ""}`,
           choice?.finish_reason,
           hasReasoning,
         );
       }
-      const text = extractTextContent(content);
-      if (!text)
+      let text: string;
+      try {
+        text = extractTextContent(content);
+      } catch (err) {
+        recordRequestUsage(contextTag, model, attempt + 1, Date.now() - requestStart, usage, false);
+        throw err;
+      }
+      if (!text) {
+        recordRequestUsage(contextTag, model, attempt + 1, Date.now() - requestStart, usage, false);
         throw new Error(
           `LLM returned empty content; finish_reason=${choice?.finish_reason ?? "unknown"}${contextTag ? `; context=${contextTag}` : ""}`,
         );
+      }
+      recordRequestUsage(contextTag, model, attempt + 1, Date.now() - requestStart, usage, true);
       return text;
     } catch (err) {
       if (attempt < MAX_RETRIES && (isRetryableError(err) || String(err).includes("empty content"))) {

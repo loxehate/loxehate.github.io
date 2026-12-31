@@ -32,7 +32,14 @@ import {
   buildTrendingPrompt,
   buildHnPrompt,
 } from "./prompts.ts";
-import { callLlm, saveFile, autoGenFooter, getLlmBaseUrl, hasLlmCredentials } from "./report.ts";
+import {
+  callLlm,
+  saveFile,
+  autoGenFooter,
+  getLlmBaseUrl,
+  hasLlmCredentials,
+  printLlmUsageSummary,
+} from "./report.ts";
 import { loadWebState, saveWebState, fetchSiteContent, type WebFetchResult, type WebState } from "./web.ts";
 import { fetchTrendingData, type TrendingData, type TrendingRepo } from "./trending.ts";
 import { fetchHnData, type HnData } from "./hn.ts";
@@ -962,6 +969,7 @@ async function main(): Promise<void> {
     genEn ? saveHnReport(hnData, utcStr, dateStr, digestRepo, enFooter, "en") : Promise.resolve(),
   ]);
 
+  printLlmUsageSummary();
   console.log("Done!");
 }
 
